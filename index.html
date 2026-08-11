@@ -2,37 +2,82 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <title>전자칠판 QR 코드 스캐너</title>
-  <!-- HTML5 QR Code 라이브러리 불러오기 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>전자칠판 QR코드 스캐너</title>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <style>
-    body { font-family: sans-serif; text-align: center; padding: 20px; background: #f4f4f9; }
-    #reader { width: 600px; margin: 0 auto; background: white; border-radius: 12px; overflow: hidden; }
-    #result { margin-top: 20px; font-size: 24px; font-weight: bold; color: #007bff; }
+    body { font-family: 'Noto Sans KR', sans-serif; text-align: center; padding: 20px; background: #f0f2f5; }
+    .container { max-width: 600px; margin: 0 auto; background: white; padding: 25px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    #reader { width: 100%; border-radius: 12px; overflow: hidden; margin-top: 15px; }
+    #result-box { margin-top: 20px; padding: 15px; background: #e9ecef; border-radius: 8px; font-size: 18px; word-break: break-all; }
+    .btn { padding: 12px 24px; font-size: 16px; border: none; border-radius: 8px; background: #007bff; color: white; cursor: pointer; margin: 5px; }
+    .btn:hover { background: #0056b3; }
+    .error-notice { color: #d9534f; background: #f8d7da; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 14px; display: none; }
   </style>
 </head>
 <body>
 
-  <h2>전자칠판 QR 스캐너</h2>
-  <div id="reader"></div>
-  <div id="result">QR 코드를 카메라에 비춰주세요.</div>
+  <div class="container">
+    <h2>📷 QR코드 스캐너</h2>
+    <p>카메라에 QR코드를 비추거나 캡처/이미지 파일을 선택하세요.</p>
+    
+    <!-- 스캐너 영역 -->
+    <div id="reader"></div>
+    <div id="camera-error" class="error-notice">⚠️ 연결된 카메라를 찾을 수 없습니다. 아래 [QR 이미지 파일 선택]을 이용해 주세요.</div>
+
+    <!-- 파일 선택 버튼 -->
+    <div style="margin-top: 20px;">
+      <input type="file" id="qr-input-file" accept="image/*" style="display:none;">
+      <button class="btn" onclick="document.getElementById('qr-input-file').click()">🖼️ QR 이미지 파일 선택</button>
+    </div>
+
+    <!-- 결과 출력 영역 -->
+    <div id="result-box">
+      <strong>인식 결과:</strong> <span id="result-text">대기 중...</span>
+    </div>
+  </div>
 
   <script>
-    function onScanSuccess(decodedText, decodedResult) {
-      document.getElementById('result').innerText = `인식 결과: ${decodedText}`;
-      
-      // URL일 경우 자동으로 이동하거나 특정 작업 수행
-      if (decodedText.startsWith('http://') || decodedText.startsWith('https://')) {
-        // location.href = decodedText; // 자동 이동을 원할 경우 주석 해제
+    function showResult(text) {
+      const resultText = document.getElementById('result-text');
+      if (text.startsWith('http://') || text.startsWith('https://')) {
+        resultText.innerHTML = `<a href="${text}" target="_blank" style="color:#007bff; font-weight:bold;">${text} (클릭하여 이동)</a>`;
+      } else {
+        resultText.innerText = text;
       }
     }
 
-    const html5QrcodeScanner = new Html5QrcodeScanner(
-      "reader", 
-      { fps: 10, qrbox: { width: 350, height: 350 } },
-      /* verbose= */ false
-    );
-    html5QrcodeScanner.render(onScanSuccess);
+    // 카메라 유무 및 권한 체크 후 스캐너 시작
+    const html5QrCode = new Html5Qrcode("reader");
+
+    Html5Qrcode.getCameras().then(devices => {
+      if (devices && devices.length > 0) {
+        // 카메라인식 시작
+        html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 250, height: 250 } },
+          (decodedText) => { showResult(decodedText); },
+          (errorMessage) => { /* 인식 중 오류 무시 */ }
+        ).catch(err => {
+          document.getElementById('camera-error').style.display = 'block';
+        });
+      } else {
+        document.getElementById('camera-error').style.display = 'block';
+      }
+    }).catch(err => {
+      document.getElementById('camera-error').style.display = 'block';
+    });
+
+    // 이미지 파일 업로드 스캔
+    const fileInput = document.getElementById('qr-input-file');
+    fileInput.addEventListener('change', e => {
+      if (e.target.files.length === 0) return;
+      const imageFile = e.target.files[0];
+      
+      html5QrCode.scanFile(imageFile, true)
+        .then(decodedText => showResult(decodedText))
+        .catch(err => alert("QR코드를 찾을 수 없거나 인식에 실패했습니다."));
+    });
   </script>
 </body>
 </html>
