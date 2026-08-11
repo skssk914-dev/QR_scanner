@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>전자칠판 QR 코드 스캐너</title>
+  <!-- HTML5 QR Code 라이브러리 불러오기 -->
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    body { font-family: sans-serif; text-align: center; padding: 20px; background: #f4f4f9; }
+    #reader { width: 600px; margin: 0 auto; background: white; border-radius: 12px; overflow: hidden; }
+    #result { margin-top: 20px; font-size: 24px; font-weight: bold; color: #007bff; }
+  </style>
+</head>
+<body>
+
+  <h2>전자칠판 QR 스캐너</h2>
+  <div id="reader"></div>
+  <div id="result">QR 코드를 카메라에 비춰주세요.</div>
+
+  <script>
+    function onScanSuccess(decodedText, decodedResult) {
+      document.getElementById('result').innerText = `인식 결과: ${decodedText}`;
+      
+      // URL일 경우 자동으로 이동하거나 특정 작업 수행
+      if (decodedText.startsWith('http://') || decodedText.startsWith('https://')) {
+        // location.href = decodedText; // 자동 이동을 원할 경우 주석 해제
+      }
+    }
+
+    const html5QrcodeScanner = new Html5QrcodeScanner(
+      "reader", 
+      { fps: 10, qrbox: { width: 350, height: 350 } },
+      /* verbose= */ false
+    );
+    html5QrcodeScanner.render(onScanSuccess);
+  </script>
+</body>
+</html>
